@@ -45,7 +45,7 @@ public final class GameActivity extends SDLActivity {
     private final Handler hudHandler = new Handler(Looper.getMainLooper());
     private static native double nativeGetFps();
     private static native double nativeGetFrameMs();
-    private static native void nativeSkipMovie();
+    private static native void nativeSetGraphics(double fps, boolean fxaa, double sharpen, double aspect);
 
     private String localized(String value) {
         if (!"en".equals(getSharedPreferences("gow_settings", MODE_PRIVATE)
@@ -55,8 +55,12 @@ public final class GameActivity extends SDLActivity {
             case "Sair do game": return "Exit game";
             case "Editar controles na tela": return "Edit on-screen controls";
             case "Editar HUD de FPS": return "Edit FPS HUD";
-            case "Pular cutscene atual": return "Skip current cutscene";
             case "Opções gráficas": return "Graphics options";
+            case "As alterações são aplicadas imediatamente durante o jogo.": return "Changes apply immediately during gameplay.";
+            case "FXAA (suavização)": return "FXAA (smoothing)";
+            case "Widescreen": return "Widescreen";
+            case "Editar posição": return "Edit position";
+            case "Escolha um estilo e toque em Editar posição para arrastar os botões.": return "Choose a style, then tap Edit position to drag the buttons.";
             case "As opções gráficas são aplicadas ao iniciar o jogo novamente.": return "Graphics options are applied when the game starts again.";
             case "Voltar ao launcher": return "Back to launcher";
             case "Concluir edição": return "Finish editing";
@@ -194,7 +198,6 @@ public final class GameActivity extends SDLActivity {
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         gameDrawer.addView(title, new LinearLayout.LayoutParams(-1, dp(42)));
         addDrawerButton("⏻  " + localized("Sair do game"), () -> { if (controls != null) controls.releaseAll(); finish(); });
-        addDrawerButton("▶  " + localized("Pular cutscene atual"), () -> nativeSkipMovie());
         addDrawerButton("⚙  " + localized("Opções gráficas"), this::showInGameGraphicsInfo);
         addDrawerButton("⌘  " + localized("Editar controles na tela"), this::showInGameControlEditor);
         addDrawerButton("◉  " + localized("Editar HUD de FPS"), this::showInGameHudEditor);
@@ -275,52 +278,38 @@ public final class GameActivity extends SDLActivity {
     }
 
     private void showInGameGraphicsInfo() {
-        String mode = prefs.getString("screen_mode", "16:9");
-        int fps = prefs.getInt("fps_limit", 60);
-        int scale = prefs.getInt("res_scale", 1);
-        boolean fxaa = prefs.getBoolean("fxaa", false);
-        boolean vsync = prefs.getBoolean("vsync", false);
-        String summary = "Tela: " + mode + "\n" +
-                "FPS: " + fps + "\n" +
-                "Escala: " + scale + "x\n" +
-                "FXAA: " + (fxaa ? "ligado" : "desligado") + "\n" +
-                "VSync: " + (vsync ? "ligado" : "desligado") + "\n\n" +
-                localized("As opções gráficas são aplicadas ao iniciar o jogo novamente.");
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle(localized("Opções gráficas"))
-                .setMessage(summary)
-                .setPositiveButton(localized("Voltar ao launcher"), (d, w) -> {
-                    if (controls != null) controls.releaseAll();
-                    finish();
-                })
-                .setNegativeButton(localized("Fechar"), null)
-                .create();
-        dialog.show();
-        styleGameDialog(dialog);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(20), dp(8), dp(20), dp(8)); box.setBackgroundColor(Color.rgb(18, 16, 22));
+        TextView note = settingLabel(localized("As alterações são aplicadas imediatamente durante o jogo.")); note.setTextColor(Color.LTGRAY); box.addView(note, new LinearLayout.LayoutParams(-1, dp(42)));
+        final double[] selectedAspect = { aspectFromPrefs() };
+        android.widget.Switch fxaa = new android.widget.Switch(this); fxaa.setText(localized("FXAA (suavização)")); fxaa.setTextColor(Color.WHITE); fxaa.setChecked(prefs.getBoolean("fxaa", false));
+        int savedFps = Math.max(30, Math.min(60, prefs.getInt("fps_limit", 60)));
+        TextView fpsLabel = settingLabel("FPS: " + savedFps); SeekBar fpsBar = new SeekBar(this); fpsBar.setMax(30); fpsBar.setProgress(savedFps - 30);
+        TextView sharpLabel = settingLabel("Nitidez: 0%"); SeekBar sharpBar = new SeekBar(this); sharpBar.setMax(100); sharpBar.setProgress(0);
+        fpsBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { public void onProgressChanged(SeekBar b, int p, boolean u) { fpsLabel.setText("FPS: " + (p + 30)); applyLiveGraphics(p + 30, fxaa.isChecked(), sharpBar.getProgress() / 100.0, selectedAspect[0]); } public void onStartTrackingTouch(SeekBar b) { } public void onStopTrackingTouch(SeekBar b) { } });
+        sharpBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { public void onProgressChanged(SeekBar b, int p, boolean u) { sharpLabel.setText("Nitidez: " + p + "%"); applyLiveGraphics(fpsBar.getProgress() + 30, fxaa.isChecked(), p / 100.0, selectedAspect[0]); } public void onStartTrackingTouch(SeekBar b) { } public void onStopTrackingTouch(SeekBar b) { } });
+        box.addView(fpsLabel); box.addView(fpsBar); box.addView(fxaa); box.addView(sharpLabel); box.addView(sharpBar);
+        TextView aspectLabel = settingLabel(localized("Proporção: ao vivo")); box.addView(aspectLabel); LinearLayout aspectRow = new LinearLayout(this); aspectRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] aspects = { "16:9", "4:3", localized("Widescreen") };
+        for (int i = 0; i < aspects.length; i++) { final int which = i; Button b = smallChoice(aspects[i]); b.setOnClickListener(v -> { selectedAspect[0] = which == 0 ? 16.0 / 9.0 : which == 1 ? 4.0 / 3.0 : deviceAspect(); applyLiveGraphics(fpsBar.getProgress() + 30, fxaa.isChecked(), sharpBar.getProgress() / 100.0, selectedAspect[0]); aspectLabel.setText("Proporção: " + aspects[which]); }); aspectRow.addView(b, new LinearLayout.LayoutParams(0, dp(46), 1)); }
+        box.addView(aspectRow); fxaa.setOnCheckedChangeListener((button, checked) -> applyLiveGraphics(fpsBar.getProgress() + 30, checked, sharpBar.getProgress() / 100.0, selectedAspect[0]));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setTitle(localized("Opções gráficas")).setView(box).setPositiveButton(localized("Fechar"), null).create(); dialog.show(); styleGameDialog(dialog);
     }
 
+    private TextView settingLabel(String text) { TextView v = new TextView(this); v.setText(text); v.setTextColor(Color.WHITE); v.setTextSize(15); v.setPadding(0, dp(8), 0, 0); return v; }
+    private double aspectFromPrefs() { String m = prefs.getString("screen_mode", "16:9"); return "4:3".equals(m) ? 4.0 / 3.0 : "WIDESCREEN".equals(m) ? deviceAspect() : 16.0 / 9.0; }
+    private double deviceAspect() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); double w = Math.max(m.widthPixels, m.heightPixels), h = Math.min(m.widthPixels, m.heightPixels); return h > 0 ? w / h : 16.0 / 9.0; }
+    private void applyLiveGraphics(int fps, boolean fxaa, double sharpen, double aspect) { prefs.edit().putInt("fps_limit", fps).putBoolean("fxaa", fxaa).apply(); nativeSetGraphics(fps, fxaa, sharpen, aspect); }
+    private Button smallChoice(String text) { Button b = new Button(this); b.setText(text); b.setTextColor(Color.WHITE); b.setTextSize(12); b.setAllCaps(false); b.setBackground(drawerBackground()); return b; }
+
     private void showInGameControlEditor() {
-        final String[] profiles = { "PlayStation", "Xbox" };
-        int current = "xbox".equals(prefs.getString("ctl_style", "ps")) ? 1 : 0;
-        android.app.AlertDialog profileDialog = new android.app.AlertDialog.Builder(this)
-                .setTitle(localized("Editar controles na tela"))
-                .setSingleChoiceItems(profiles, current, (dialog, which) -> {
-                    prefs.edit().putString("ctl_style", which == 1 ? "xbox" : "ps").apply();
-                    if (controls != null) controls.setControllerStyle(which == 1);
-                    dialog.dismiss();
-                    android.app.AlertDialog editDialog = new android.app.AlertDialog.Builder(this)
-                             .setTitle(profiles[which])
-                            .setMessage(localized("Entre no modo de edição e arraste o botão desejado. Toque em Concluir para salvar."))
-                            .setPositiveButton(localized("Editar"), (d, w) -> {
-                                if (controls != null) controls.setEditMode(true);
-                                if (finishEditButton != null) finishEditButton.setVisibility(View.VISIBLE);
-                            })
-                            .setNegativeButton(localized("Cancelar"), null).create();
-                    editDialog.show();
-                    styleGameDialog(editDialog);
-                }).setNegativeButton(localized("Cancelar"), null).create();
-        profileDialog.show();
-        styleGameDialog(profileDialog);
+        LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(20), dp(8), dp(20), dp(8)); box.setBackgroundColor(Color.rgb(18, 16, 22));
+        TextView hint = new TextView(this); hint.setText(localized("Escolha um estilo e toque em Editar posição para arrastar os botões.")); hint.setTextColor(Color.LTGRAY); hint.setTextSize(13); box.addView(hint, new LinearLayout.LayoutParams(-1, dp(54)));
+        boolean[] xbox = { "xbox".equals(prefs.getString("ctl_style", "ps")) };
+        Button ps = smallChoice("◉  PlayStation"), xb = smallChoice("◉  Xbox"); box.addView(ps, new LinearLayout.LayoutParams(-1, dp(52))); box.addView(xb, new LinearLayout.LayoutParams(-1, dp(52)));
+        android.app.AlertDialog d = new android.app.AlertDialog.Builder(this).setTitle(localized("Editar controles na tela")).setView(box).setPositiveButton(localized("Editar posição"), null).setNegativeButton(localized("Fechar"), null).create();
+        View.OnClickListener select = v -> { boolean isXbox = v == xb; xbox[0] = isXbox; prefs.edit().putString("ctl_style", isXbox ? "xbox" : "ps").apply(); if (controls != null) controls.setControllerStyle(isXbox); ps.setAlpha(isXbox ? .55f : 1f); xb.setAlpha(isXbox ? 1f : .55f); };
+        ps.setOnClickListener(select); xb.setOnClickListener(select); d.show(); styleGameDialog(d); ps.performClick();
+        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { if (controls != null) controls.setEditMode(true); if (finishEditButton != null) finishEditButton.setVisibility(View.VISIBLE); d.dismiss(); });
     }
 
     private int defaultHudX() {

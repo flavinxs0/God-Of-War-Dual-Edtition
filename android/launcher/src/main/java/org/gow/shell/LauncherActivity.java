@@ -1170,7 +1170,7 @@ public final class LauncherActivity extends Activity {
                 if (tag.isEmpty()) throw new java.io.IOException("A API não retornou uma versão publicada.");
                 final boolean sameVersion = normalizeVersion(tag).equals(normalizeVersion(VERSION));
                 String foundUrl = null;
-                String foundName = "GodOfWar-PSP-Recomp-Android.apk";
+                String foundName = "GodOfWar-PSP-Android.apk";
                 org.json.JSONArray assets = release.optJSONArray("assets");
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
@@ -1219,7 +1219,7 @@ public final class LauncherActivity extends Activity {
             try {
                 File dir = new File(getCacheDir(), "updates");
                 if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("Não foi possível criar a pasta temporária.");
-                String safeName = apkName == null || !apkName.toLowerCase(Locale.US).endsWith(".apk") ? "GodOfWar-PSP-Recomp-Android.apk" : apkName.replaceAll("[^A-Za-z0-9._-]", "_");
+                String safeName = apkName == null || !apkName.toLowerCase(Locale.US).endsWith(".apk") ? "GodOfWar-PSP-Android.apk" : apkName.replaceAll("[^A-Za-z0-9._-]", "_");
                 target = new File(dir, safeName);
                 connection = (HttpURLConnection) new URL(apkUrl).openConnection();
                 connection.setConnectTimeout(15000);
@@ -1715,7 +1715,7 @@ public final class LauncherActivity extends Activity {
         discCard.addView(discText, matchWrap());
         discCard.addView(tv("Android/data/org.gow.shell/files", 11, MUTED, false), wrapWrap());
         left.addView(discCard, withBottom(dp(12)));
-        left.addView(tv("Launcher n\u00e3o oficial \u00b7 " + VERSION + " \u00b7 By flavinxs0", 11, MUTED, false),
+        left.addView(tv("By: flavinxs0  \u00b7  Launcher n\u00e3o oficial  \u00b7  " + VERSION, 13, ROSE, true),
                 wrapWrap());
 
         LinearLayout right = column();

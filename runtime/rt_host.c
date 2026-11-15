@@ -334,9 +334,17 @@ JNIEXPORT jdouble JNICALL Java_org_gow_shell_GameActivity_nativeGetFrameMs(JNIEn
     (void)env; (void)cls;
     return g_hud_frame_ms;
 }
-JNIEXPORT void JNICALL Java_org_gow_shell_GameActivity_nativeSkipMovie(JNIEnv *env, jclass cls) {
+JNIEXPORT void JNICALL Java_org_gow_shell_GameActivity_nativeSetGraphics(JNIEnv *env, jclass cls,
+                                                                          jdouble fps, jboolean fxaa,
+                                                                          jdouble sharpen, jdouble aspect) {
     (void)env; (void)cls;
-    rt_host_request_movie_skip();
+    if (fps >= 30.0 && fps <= 240.0) {
+        rt_gpu_opt.fps = (float)fps;
+        rt_display_set_hz(fps);
+    }
+    rt_gpu_opt.fxaa = fxaa ? 1 : 0;
+    rt_gpu_opt.sharpen = sharpen < 0.0 ? 0.0f : sharpen > 1.0 ? 1.0f : (float)sharpen;
+    if (aspect >= 1.0 && aspect <= 4.0) rt_gpu_opt.aspect = (float)aspect;
 }
 #endif
 static uint64_t g_skips_made, g_skipped_us;  /* virtual-time skips at a high frame rate (rt_host_idle) */
@@ -481,12 +489,6 @@ int rt_host_take_movie_skip(void) {
     return r;
 }
 
-void rt_host_request_movie_skip(void) {
-    if (!g_movie_on || g_skip_req) return;
-    g_skip_req = 1;
-    printf("[host] movie skip requested from Android menu\n");
-}
-
 static void movie_skip_press(uint32_t bits) {
     if (!g_movie_on || g_skip_req) return;
     g_skip_req = 1;
@@ -575,6 +577,7 @@ static void pump(void) {
                 SDL_SetWindowFullscreen(g_win, g_fullscreen);
             } else if (e.key.key == SDLK_F12) screenshot();
             else if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_SPACE) movie_skip_press(PSP_START);
+            else if (e.key.key == SDLK_Z) movie_skip_press(PSP_CROSS);
             break;
         case SDL_EVENT_MOUSE_BUTTON_DOWN: g_mouse_t = now_us(); movie_skip_press(0); break;
         case SDL_EVENT_MOUSE_MOTION: g_mouse_t = now_us(); break;
@@ -831,6 +834,4 @@ int rt_host_idle(uint64_t now_us, uint64_t next_us) { replay_skips(now_us, next_
 static int live_input(uint32_t *b, int *lx, int *ly) { (void)b; (void)lx; (void)ly; return 0; }
 void rt_host_movie_playing(int on) { rt_display_movie_mode(on); }
 int rt_host_take_movie_skip(void) { return 0; }
-void rt_host_request_movie_skip(void) { }
-
 #endif

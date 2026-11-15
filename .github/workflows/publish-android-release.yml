@@ -46,20 +46,20 @@ jobs:
             *) echo "apk_url precisa ser um link HTTPS direto para download. / apk_url must be a direct HTTPS download URL." >&2; exit 1 ;;
           esac
           mkdir -p release
-          curl --fail --location --retry 3 --output release/GodOfWar-PSP-Recomp-Android.apk "$APK_URL"
-          if [ ! -s release/GodOfWar-PSP-Recomp-Android.apk ]; then
+          curl --fail --location --retry 3 --output release/GodOfWar-PSP-Android.apk "$APK_URL"
+          if [ ! -s release/GodOfWar-PSP-Android.apk ]; then
             echo "O APK baixado está vazio. / Downloaded APK is empty." >&2
             exit 1
           fi
-          if ! unzip -tq release/GodOfWar-PSP-Recomp-Android.apk >/dev/null; then
+          if ! unzip -tq release/GodOfWar-PSP-Android.apk >/dev/null; then
             echo "O arquivo baixado não é um APK/arquivo ZIP válido. / The downloaded file is not a valid APK/ZIP archive." >&2
             exit 1
           fi
-          if ! unzip -Z1 release/GodOfWar-PSP-Recomp-Android.apk | grep -qx 'AndroidManifest.xml'; then
+          if ! unzip -Z1 release/GodOfWar-PSP-Android.apk | grep -qx 'AndroidManifest.xml'; then
             echo "O arquivo não contém AndroidManifest.xml; publicação cancelada. / The archive does not contain AndroidManifest.xml; refusing to publish it as an APK." >&2
             exit 1
           fi
-          sha256sum release/GodOfWar-PSP-Recomp-Android.apk | tee release/SHA256SUMS.txt
+          sha256sum release/GodOfWar-PSP-Android.apk | tee release/SHA256SUMS.txt
 
       - name: Publicar lançamento no GitHub / Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -102,6 +102,6 @@ Abra uma issue com o modelo do aparelho, a versão do Android, os passos para re
             ### Reporting issues
             Please open an issue with your device model, Android version, steps to reproduce, and relevant logs. Do not upload game disc images or proprietary game files.
           files: |
-            release/GodOfWar-PSP-Recomp-Android.apk
+            release/GodOfWar-PSP-Android.apk
             release/SHA256SUMS.txt
           fail_on_unmatched_files: true
