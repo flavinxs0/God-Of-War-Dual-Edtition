@@ -286,6 +286,9 @@ uint32_t rt_host_buttons(uint64_t frame, uint64_t now_us, uint8_t *lx, uint8_t *
         if (live_x != 128) ax = live_x;
         if (live_y != 128) ay = live_y;
     }
+    /* Upstream input helpers (currently Auto QTE) must modify the final sampled
+     * pad state, including Android touch controls, before recording/returning it. */
+    rt_debug_pad(frame, &b, &ax, &ay);
     rec_read(frame, now_us, first_in_frame, b, ax, ay);
     *lx = (uint8_t)ax;
     *ly = (uint8_t)ay;

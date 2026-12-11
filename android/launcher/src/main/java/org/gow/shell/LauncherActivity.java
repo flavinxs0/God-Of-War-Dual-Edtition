@@ -77,7 +77,7 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_GAME_ISO = 401;
     private static final int PICK_IMAGE_BIN = 402;
     private static final int REQUEST_WRITE_LOG = 403;
-    private static final String VERSION = "v1.3.0";
+    private static final String VERSION = "v2.0.0";
     private static final String REPO_URL = "https://github.com/flavinxs0/gow-psp-recomp-android";
     private static final String[] MODES = { "16:9", "4:3", "WIDESCREEN" };
 
@@ -294,6 +294,12 @@ public final class LauncherActivity extends Activity {
             case "Logs": return "Logs";
             case "Ver, exportar ou limpar o log.txt": return "View, export or clear log.txt";
             case "Argumentos avançados": return "Advanced arguments";
+            case "Auto QTE (Chains of Olympus)": return "Auto QTE (Chains of Olympus)";
+            case "Ativar": return "Enable";
+            case "Desativar": return "Disable";
+            case "Auto QTE ativado.": return "Auto QTE enabled.";
+            case "Auto QTE desativado.": return "Auto QTE disabled.";
+            case "Preset gráfico aplicado.": return "Graphics preset applied.";
             case "Ver e editar o args.txt": return "View and edit args.txt";
             case "Arquivos do jogo": return "Game files";
             case "Importar ou substituir game.iso e image.bin": return "Import or replace game.iso and image.bin";
@@ -843,6 +849,18 @@ public final class LauncherActivity extends Activity {
         return ready;
     }
 
+    private String gameReadiness(String id) {
+        String old = prefs().getString("selected_game", "coo");
+        prefs().edit().putString("selected_game", id).apply();
+        File dir = gameDir();
+        boolean iso = new File(dir, "game.iso").isFile() && new File(dir, "game.iso").length() > 0;
+        boolean image = new File(dir, "image.bin").isFile() && new File(dir, "image.bin").length() > 0;
+        prefs().edit().putString("selected_game", old).apply();
+        if (!iso) return "ISO pendente";
+        if (!image) return "Runtime pendente";
+        return "Pronto para jogar";
+    }
+
     private LinearLayout gameCard(String id, boolean selected) {
         LinearLayout root = rowLayout();
         root.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -854,8 +872,8 @@ public final class LauncherActivity extends Activity {
         LinearLayout names = column();
         names.setPadding(dp(12), 0, 0, 0);
         names.addView(tv(gameShortTitle(id), 12, selected ? ROSE : MUTED, true), matchWrap());
-        names.addView(tv(gameReady(id) ? "Pronto para jogar" : "ISO pendente", 13,
-                gameReady(id) ? GREEN : MUTED, false), matchWrap());
+        String readiness = gameReadiness(id);
+        names.addView(tv(readiness, 13, "Pronto para jogar".equals(readiness) ? GREEN : MUTED, false), matchWrap());
         root.addView(names, weight(1f));
         TextView arrow = tv(selected ? "✓" : "›", 20, selected ? ROSE : MUTED, true);
         arrow.setGravity(Gravity.CENTER);
@@ -1304,6 +1322,12 @@ public final class LauncherActivity extends Activity {
                 12, MUTED, false), withBottom(dp(10)));
         left.addView(tv("60 FPS \u00e9 o padr\u00e3o e n\u00e3o grava --fps.", 12, MUTED, false),
                 withBottom(dp(18)));
+        left.addView(tv("PRESETS DO PC ADAPTADOS AO ANDROID", 11, GOLD, true), withBottom(dp(6)));
+        left.addView(tv("Use Performance no Moto G04s, Equilibrado no Moto G35 ou Qualidade se houver margem na GPU.",
+                12, MUTED, false), withBottom(dp(8)));
+        left.addView(seg(new String[] { "Performance", "Equilibrado", "Qualidade" }, graphicsPresetIndex(), i -> {
+            applyGraphicsPreset(i);
+        }), withBottom(dp(14)));
         left.addView(button("Aplicar", true, this::applyGraphics), matchWrap());
 
         LinearLayout right = column();
@@ -1325,6 +1349,31 @@ public final class LauncherActivity extends Activity {
 
     private int fpsIndex(int fps) {
         return fps == 30 ? 0 : (fps == 45 ? 1 : 2);
+    }
+
+    private int graphicsPresetIndex() {
+        String preset = prefs().getString("graphics_preset", "balanced");
+        if ("performance".equals(preset)) return 0;
+        if ("quality".equals(preset)) return 2;
+        return 1;
+    }
+
+    private void applyGraphicsPreset(int preset) {
+        SharedPreferences.Editor e = prefs().edit();
+        if (preset == 0) {
+            e.putInt("res_scale", 1).putBoolean("fxaa", false).putBoolean("vsync", false).putInt("fps_limit", 60);
+        } else if (preset == 2) {
+            e.putInt("res_scale", 3).putBoolean("fxaa", true).putBoolean("vsync", true).putInt("fps_limit", 60);
+        } else {
+            e.putInt("res_scale", 2).putBoolean("fxaa", true).putBoolean("vsync", false).putInt("fps_limit", 60);
+        }
+        e.putString("graphics_preset", preset == 0 ? "performance" : (preset == 2 ? "quality" : "balanced"));
+        e.apply();
+        gRes = currentRes(); gFxaa = currentFxaa(); gVsync = currentVsync(); gFps = currentFps();
+        tRes = tFxaa = tVsync = tFps = true;
+        writeArgs();
+        toast(localized("Preset gráfico aplicado."));
+        showGraphics();
     }
 
     private void applyGraphics() {
@@ -1727,6 +1776,11 @@ public final class LauncherActivity extends Activity {
                         new Runnable[] { this::showLog, this::exportLogToDownloads, this::clearLog }, false), false));
         right.addView(row("Argumentos avan\u00e7ados", "Ver e editar o args.txt",
                 actions(new String[] { localized("Editar") }, new Runnable[] { this::editArgs }, false), false));
+        boolean autoQte = readArgTokens().contains("--auto-qte");
+        right.addView(row(localized("Auto QTE (Chains of Olympus)"),
+                "Responde automaticamente aos Quick-Time Events de Chains of Olympus",
+                actions(new String[] { localized(autoQte ? "Desativar" : "Ativar") },
+                        new Runnable[] { this::toggleAutoQte }, false), false));
         right.addView(row("Arquivos do jogo", "Importar somente a ISO; image.bin vem no APK",
                 actions(new String[] { "Gerenciar" }, new Runnable[] { this::showGameFiles }, false), false));
         right.addView(row("Restaurar padr\u00f5es", "Volta todas as configura\u00e7\u00f5es ao original",
@@ -1922,6 +1976,22 @@ public final class LauncherActivity extends Activity {
                     toast(logFile().delete() ? localized("Log apagado.") : localized("N\u00e3o foi poss\u00edvel apagar o log."));
                 })
                 .show();
+    }
+
+    private void toggleAutoQte() {
+        List<String> tokens = readArgTokens();
+        boolean enabled = tokens.contains("--auto-qte");
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < tokens.size(); i++) {
+            String t = tokens.get(i);
+            if (t.equals("--auto-qte")) continue;
+            if (t.equals("--auto-qte-from")) { if (i + 1 < tokens.size()) i++; continue; }
+            out.add(t);
+        }
+        if (!enabled) out.add("--auto-qte");
+        writeLine(join(out));
+        toast(localized(enabled ? "Auto QTE desativado." : "Auto QTE ativado."));
+        showExtras();
     }
 
     private void editArgs() {

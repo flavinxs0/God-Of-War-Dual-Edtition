@@ -7,6 +7,8 @@
 int rt_debug_option(int argc, char **argv, int *i);
 /* Every controller read (rt_host_buttons): runs the warp and god mode, logs level changes. */
 void rt_debug_input(uint64_t frame);
+/* Applies optional input helpers such as --auto-qte before the game samples the pad. */
+void rt_debug_pad(uint64_t frame, uint32_t *buttons, int *lx, int *ly);
 void rt_debug_report(void);
 
 #endif
