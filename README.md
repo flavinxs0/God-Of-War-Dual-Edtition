@@ -50,7 +50,7 @@ A tela inicial agora funciona como uma central de jogos: cada título tem um car
 
 O aplicativo mantém os arquivos de cada jogo separados usando os IDs `UCUS98653` e `UCUS98737`. Não é necessário colocar ISOs ou dumps no repositório.
 
-### Identidade visual do launcher (v2.1.0)
+### Identidade visual do launcher (v2.0.1)
 
 A tela inicial funciona como uma central de jogos com cards individuais, status contextual da ISO e ação principal para jogar ou importar arquivos. O launcher permanece nativo e leve, sem Compose ou bibliotecas visuais adicionais; o menu durante a partida também foi compactado para acesso rápido a controles e HUD.
 
