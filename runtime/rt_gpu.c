@@ -1516,15 +1516,39 @@ static void plan_resolves(void) {
 static void render_frame(SDL_GPUCommandBuffer *cmd) {
     plan_resolves();
     SDL_GPURenderPass *pass = NULL;
+    SDL_GPUCopyPass *copy = NULL;
     int cur_t = -1, cur_pipe = -1, s = 1;
     for (size_t i = 0; i < g_ncmds; i++) {
         Cmd *c = &g_cmds[i];
         if (c->kind != CMD_DRAW) {
             if (pass) { SDL_EndGPURenderPass(pass); pass = NULL; cur_t = -1; }
+            if (c->kind == CMD_COPY || c->kind == CMD_UPLOAD) {
+                if (!copy) copy = SDL_BeginGPUCopyPass(cmd);
+                if (copy) {
+                    if (c->kind == CMD_COPY) {
+                        SDL_GPUTextureLocation src, dst;
+                        memset(&src, 0, sizeof(src));
+                        memset(&dst, 0, sizeof(dst));
+                        src.texture = c->tex; src.x = (Uint32)c->sx; src.y = (Uint32)c->sy;
+                        dst.texture = c->dst; dst.x = (Uint32)c->dx; dst.y = (Uint32)c->dy;
+                        SDL_CopyGPUTextureToTexture(copy, &src, &dst, (Uint32)c->w, (Uint32)c->h, 1, false);
+                    } else {
+                        SDL_GPUTextureTransferInfo src = { g_tbuf, g_voff + c->offset, (Uint32)c->w, (Uint32)c->h };
+                        SDL_GPUTextureRegion dst;
+                        memset(&dst, 0, sizeof(dst));
+                        dst.texture = c->dst; dst.x = (Uint32)c->dx; dst.y = (Uint32)c->dy;
+                        dst.w = (Uint32)c->w; dst.h = (Uint32)c->h; dst.d = 1;
+                        SDL_UploadToGPUTexture(copy, &src, &dst, false);
+                    }
+                }
+                continue;
+            }
+            if (copy) { SDL_EndGPUCopyPass(copy); copy = NULL; }
             run_other(cmd, c);
             continue;
         }
         if (!drawable(c)) continue;
+        if (copy) { SDL_EndGPUCopyPass(copy); copy = NULL; }
         if (c->target != cur_t) {
             if (pass) SDL_EndGPURenderPass(pass);
             Target *t = &g_targets[c->target];
@@ -1570,6 +1594,7 @@ static void render_frame(SDL_GPUCommandBuffer *cmd) {
         SDL_DrawGPUPrimitives(pass, c->count, 1, c->first, 0);
     }
     if (pass) SDL_EndGPURenderPass(pass);
+    if (copy) SDL_EndGPUCopyPass(copy);
 }
 
 static void reset_recorded(void) {
