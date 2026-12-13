@@ -1,6 +1,6 @@
-# Histórico de alterações / Changelog
+# God Of War Dual Edtition — histórico de alterações / Changelog
 
-## v1.3.0 — Android Dual
+## v2.1.0 — God Of War Dual Edtition
 
 ### Português
 - Novo launcher cinematográfico com cards para Chains of Olympus e Ghost of Sparta.
@@ -14,7 +14,7 @@
 - Contextual `game.iso` status and a primary action that switches between Play and Import ISO.
 - Refreshed game-selection and import dialogs for Android.
 - Redesigned, more compact in-game drawer.
-- ARM64 Dual APK with independent native runtimes for both titles.
+- God Of War Dual Edtition ARM64 APK with independent native runtimes, new icon and per-game backgrounds.
 
 ## Histórico anterior
 

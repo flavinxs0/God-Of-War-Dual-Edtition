@@ -1,4 +1,4 @@
-name: "Build Android — Dual God of War PSP"
+name: "Build Android — God Of War Dual Edtition"
 on:
   workflow_dispatch:
   push:
@@ -180,15 +180,15 @@ jobs:
           fi
           "$BUILD_TOOLS/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" \
             --ks-pass env:SIGN_PASS --key-pass env:SIGN_PASS \
-            --out "$RUNNER_TEMP/GodOfWar-PSP-Android.apk" "$RUNNER_TEMP/GodOfWar-PSP-Dual-aligned.apk"
-          "$BUILD_TOOLS/apksigner" verify --verbose "$RUNNER_TEMP/GodOfWar-PSP-Android.apk"
-          unzip -l "$RUNNER_TEMP/GodOfWar-PSP-Android.apk" | grep -E 'libmain_(coo|gos)\.so|libSDL3\.so|libc\+\+_shared\.so'
-          unzip -l "$RUNNER_TEMP/GodOfWar-PSP-Android.apk" | grep -q 'lib/arm64-v8a/libmain_coo.so'
-          unzip -l "$RUNNER_TEMP/GodOfWar-PSP-Android.apk" | grep -q 'lib/arm64-v8a/libmain_gos.so'
+            --out "$RUNNER_TEMP/God Of War Dual Edtition.apk" "$RUNNER_TEMP/GodOfWar-PSP-Dual-aligned.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$RUNNER_TEMP/God Of War Dual Edtition.apk"
+          unzip -l "$RUNNER_TEMP/God Of War Dual Edtition.apk" | grep -E 'libmain_(coo|gos)\.so|libSDL3\.so|libc\+\+_shared\.so'
+          unzip -l "$RUNNER_TEMP/God Of War Dual Edtition.apk" | grep -q 'lib/arm64-v8a/libmain_coo.so'
+          unzip -l "$RUNNER_TEMP/God Of War Dual Edtition.apk" | grep -q 'lib/arm64-v8a/libmain_gos.so'
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GodOfWar-PSP-Dual-apk-${{ github.run_number }}
-          path: ${{ runner.temp }}/GodOfWar-PSP-Android.apk
+          name: God-Of-War-Dual-Edtition-apk-${{ github.run_number }}
+          path: ${{ runner.temp }}/God Of War Dual Edtition.apk
           if-no-files-found: error
           retention-days: 3

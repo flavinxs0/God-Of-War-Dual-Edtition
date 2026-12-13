@@ -1,4 +1,4 @@
-# Repository instructions for coding agents
+# God Of War Dual Edtition — repository instructions
 
 ## Project scope
 
@@ -6,7 +6,7 @@ This repository contains an Android ARM64 port of two PSP God of War recompilati
 - Chains of Olympus: `UCUS98653`
 - Ghost of Sparta: `UCUS98737`
 
-The supported Android product is the **Dual APK**: both games are selected from one launcher and use separate native libraries and per-game storage. The user has confirmed that both games run in the same installed app on their device.
+The supported Android product is **God Of War Dual Edtition**, distributed as the Dual APK: both games are selected from one launcher and use separate native libraries and per-game storage. The user has confirmed that both games run in the same installed app on their device.
 
 ## Build and workflow policy
 

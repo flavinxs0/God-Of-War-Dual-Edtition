@@ -17,7 +17,7 @@ on:
         description: "Título exibido no lançamento do GitHub / Title shown on the GitHub Release"
         required: true
         type: string
-        default: "God of War PSP Recomp Android — v0.1.0"
+        default: "God Of War Dual Edtition — v2.1.0"
       apk_url:
         description: "Link HTTPS direto para baixar o APK testado (não uma página) / Direct HTTPS download URL of the tested APK (not a webpage)"
         required: true
@@ -46,20 +46,20 @@ jobs:
             *) echo "apk_url precisa ser um link HTTPS direto para download. / apk_url must be a direct HTTPS download URL." >&2; exit 1 ;;
           esac
           mkdir -p release
-          curl --fail --location --retry 3 --output release/GodOfWar-PSP-Android.apk "$APK_URL"
-          if [ ! -s release/GodOfWar-PSP-Android.apk ]; then
+          curl --fail --location --retry 3 --output "release/God Of War Dual Edtition.apk" "$APK_URL"
+          if [ ! -s "release/God Of War Dual Edtition.apk" ]; then
             echo "O APK baixado está vazio. / Downloaded APK is empty." >&2
             exit 1
           fi
-          if ! unzip -tq release/GodOfWar-PSP-Android.apk >/dev/null; then
+          if ! unzip -tq "release/God Of War Dual Edtition.apk" >/dev/null; then
             echo "O arquivo baixado não é um APK/arquivo ZIP válido. / The downloaded file is not a valid APK/ZIP archive." >&2
             exit 1
           fi
-          if ! unzip -Z1 release/GodOfWar-PSP-Android.apk | grep -qx 'AndroidManifest.xml'; then
+          if ! unzip -Z1 "release/God Of War Dual Edtition.apk" | grep -qx 'AndroidManifest.xml'; then
             echo "O arquivo não contém AndroidManifest.xml; publicação cancelada. / The archive does not contain AndroidManifest.xml; refusing to publish it as an APK." >&2
             exit 1
           fi
-          sha256sum release/GodOfWar-PSP-Android.apk | tee release/SHA256SUMS.txt
+          sha256sum "release/God Of War Dual Edtition.apk" | tee release/SHA256SUMS.txt
 
       - name: Publicar lançamento no GitHub / Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -74,7 +74,7 @@ jobs:
 
 ### Lançamento do APK Android
 
-Esta versão publica um APK Android do projeto God of War PSP Recomp Android.
+Esta versão publica o APK Android do projeto God Of War Dual Edtition.
 
 ### Importante
 - Esta é uma versão inicial para testes; compatibilidade e estabilidade podem variar conforme o aparelho.
@@ -91,7 +91,7 @@ Abra uma issue com o modelo do aparelho, a versão do Android, os passos para re
 
 ### First Android APK release
 
-            This release publishes an Android APK for the God of War PSP Recomp Android project.
+            This release publishes an Android APK for the God Of War Dual Edtition project.
 
             ### Important
             - This is an initial testing release; compatibility and stability may vary by device.
@@ -102,6 +102,6 @@ Abra uma issue com o modelo do aparelho, a versão do Android, os passos para re
             ### Reporting issues
             Please open an issue with your device model, Android version, steps to reproduce, and relevant logs. Do not upload game disc images or proprietary game files.
           files: |
-            release/GodOfWar-PSP-Android.apk
+            release/God Of War Dual Edtition.apk
             release/SHA256SUMS.txt
           fail_on_unmatched_files: true

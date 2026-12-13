@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -54,12 +56,13 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 /**
- * God of War PSP Recomp Android launcher (layout horizontal, 6 telas).
+ * God Of War Dual Edtition launcher (layout horizontal, 6 telas).
  *
  * As opções de controles na tela são salvas em gow_settings e aplicadas pela GameActivity.
  * As opções gráficas suportadas pelo runtime gravam argumentos no args.txt.
  */
 public final class LauncherActivity extends Activity {
+    private static final String APP_NAME = "God Of War Dual Edtition";
     private static final int BG = Color.rgb(10, 10, 13);
     private static final int CARD = Color.rgb(25, 22, 27);
     private static final int CARD_ALT = Color.rgb(35, 25, 30);
@@ -77,8 +80,8 @@ public final class LauncherActivity extends Activity {
     private static final int PICK_GAME_ISO = 401;
     private static final int PICK_IMAGE_BIN = 402;
     private static final int REQUEST_WRITE_LOG = 403;
-    private static final String VERSION = "v2.0.0";
-    private static final String REPO_URL = "https://github.com/flavinxs0/gow-psp-recomp-android";
+    private static final String VERSION = "v2.1.0";
+    private static final String REPO_URL = "https://github.com/flavinxs0/God-Of-War-Dual-Edtition";
     private static final String[] MODES = { "16:9", "4:3", "WIDESCREEN" };
 
     private interface Pick { void on(int index); }
@@ -125,7 +128,7 @@ public final class LauncherActivity extends Activity {
             diagnostic.setBackgroundColor(Color.rgb(24, 18, 20));
             diagnostic.setTextSize(14);
             diagnostic.setPadding(32, 32, 32, 32);
-            diagnostic.setText("Falha ao abrir o launcher do Ghost of Sparta.\n\n"
+            diagnostic.setText("Falha ao abrir o launcher " + APP_NAME + ".\n\n"
                     + error.getClass().getName() + ": " + String.valueOf(error.getMessage())
                     + "\n\nConsulte o logcat pelo marcador GOW_LAUNCHER_STARTUP.");
             diagnostic.setTextIsSelectable(true);
@@ -174,16 +177,20 @@ public final class LauncherActivity extends Activity {
         super.setContentView(f);
     }
 
-    /** Fundo original: vinheta, brasa discreta, fagulhas e um meandro quase imperceptível. */
+    /** Fundo temático do jogo selecionado, com vinheta para manter a interface legível. */
     private final class ThemeBackground extends View {
         private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path();
         private final android.graphics.RectF rc = new android.graphics.RectF();
         private android.graphics.RadialGradient glow;
         private float[] spark = new float[0];
+        private final Bitmap artwork;
 
         ThemeBackground(android.content.Context c) {
             super(c);
+            artwork = BitmapFactory.decodeResource(getResources(),
+                    "gos".equals(prefs().getString("selected_game", "coo"))
+                            ? R.drawable.gow_background_gos : R.drawable.gow_background_coo);
         }
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -206,6 +213,18 @@ public final class LauncherActivity extends Activity {
             float d = getResources().getDisplayMetrics().density;
             float w = getWidth(), h = getHeight();
             c.drawColor(BG);
+            if (artwork != null) {
+                float scale = Math.max(w / artwork.getWidth(), h / artwork.getHeight());
+                float bw = artwork.getWidth() * scale;
+                float bh = artwork.getHeight() * scale;
+                float left = (w - bw) * 0.5f;
+                float top = (h - bh) * 0.5f;
+                pt.setStyle(android.graphics.Paint.Style.FILL);
+                pt.setAlpha(255);
+                c.drawBitmap(artwork, null, new android.graphics.RectF(left, top, left + bw, top + bh), pt);
+                pt.setColor(Color.argb(158, 0, 0, 0));
+                c.drawRect(0, 0, w, h, pt);
+            }
             if (glow != null) {
                 pt.setStyle(android.graphics.Paint.Style.FILL);
                 pt.setShader(glow);
@@ -1170,12 +1189,12 @@ public final class LauncherActivity extends Activity {
         new Thread(() -> {
             HttpURLConnection connection = null;
             try {
-                URL url = new URL("https://api.github.com/repos/flavinxs0/gow-psp-recomp-android/releases/latest");
+                URL url = new URL("https://api.github.com/repos/flavinxs0/God-Of-War-Dual-Edtition/releases/latest");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(8000);
                 connection.setRequestProperty("Accept", "application/vnd.github+json");
-                connection.setRequestProperty("User-Agent", "GodOfWar-PSP-Recomp-Android");
+                connection.setRequestProperty("User-Agent", "God-Of-War-Dual-Edtition");
                 StringBuilder body = new StringBuilder();
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
                     String line;
@@ -1184,11 +1203,11 @@ public final class LauncherActivity extends Activity {
                 JSONObject release = new JSONObject(body.toString());
                 final String tag = release.optString("tag_name", "");
                 final String releaseName = release.optString("name", tag);
-                final String releaseUrl = release.optString("html_url", "https://github.com/flavinxs0/gow-psp-recomp-android/releases");
+                final String releaseUrl = release.optString("html_url", REPO_URL + "/releases");
                 if (tag.isEmpty()) throw new java.io.IOException("A API não retornou uma versão publicada.");
                 final boolean sameVersion = normalizeVersion(tag).equals(normalizeVersion(VERSION));
                 String foundUrl = null;
-                String foundName = "GodOfWar-PSP-Android.apk";
+                String foundName = "God Of War Dual Edtition.apk";
                 org.json.JSONArray assets = release.optJSONArray("assets");
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
@@ -1221,7 +1240,7 @@ public final class LauncherActivity extends Activity {
                 runOnUiThread(() -> dialog().setTitle(localized("Verificador de atualizações"))
                         .setMessage(localized("Não foi possível consultar o GitHub.\n\nDetalhe: ") + reason
                                 + "\n\nConfira sua conexão ou abra a página de releases.")
-                        .setPositiveButton(localized("Abrir releases"), (d, w) -> openUrl("https://github.com/flavinxs0/gow-psp-recomp-android/releases"))
+                        .setPositiveButton(localized("Abrir releases"), (d, w) -> openUrl(REPO_URL + "/releases"))
                         .setNegativeButton(localized("Fechar"), null).show());
             } finally {
                 if (connection != null) connection.disconnect();
@@ -1237,12 +1256,12 @@ public final class LauncherActivity extends Activity {
             try {
                 File dir = new File(getCacheDir(), "updates");
                 if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("Não foi possível criar a pasta temporária.");
-                String safeName = apkName == null || !apkName.toLowerCase(Locale.US).endsWith(".apk") ? "GodOfWar-PSP-Android.apk" : apkName.replaceAll("[^A-Za-z0-9._-]", "_");
+                String safeName = apkName == null || !apkName.toLowerCase(Locale.US).endsWith(".apk") ? "God Of War Dual Edtition.apk" : apkName;
                 target = new File(dir, safeName);
                 connection = (HttpURLConnection) new URL(apkUrl).openConnection();
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
-                connection.setRequestProperty("User-Agent", "GodOfWar-PSP-Recomp-Android");
+                connection.setRequestProperty("User-Agent", "God-Of-War-Dual-Edtition");
                 connection.connect();
                 if (connection.getResponseCode() < 200 || connection.getResponseCode() >= 300) throw new java.io.IOException("HTTP " + connection.getResponseCode());
                 try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(target)) {

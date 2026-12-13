@@ -1,4 +1,4 @@
-# God of War PSP Recomp Android
+# God Of War Dual Edtition
 
 **🇧🇷 Português | 🇺🇸 English**
 
@@ -42,7 +42,7 @@ A tela inicial agora funciona como uma central de jogos: cada título tem um car
 
 ### Instalação
 
-1. Abra [Releases / Lançamentos](https://github.com/flavinxs0/gow-psp-recomp-android/releases).
+1. Abra [Releases / Lançamentos](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/releases).
 2. Baixe o APK Dual anexado à versão desejada.
 3. Instale o APK no Android.
 4. No launcher, selecione o jogo e importe a sua própria ISO legal quando solicitado.
@@ -50,7 +50,7 @@ A tela inicial agora funciona como uma central de jogos: cada título tem um car
 
 O aplicativo mantém os arquivos de cada jogo separados usando os IDs `UCUS98653` e `UCUS98737`. Não é necessário colocar ISOs ou dumps no repositório.
 
-### Redesign do launcher (v1.3.0)
+### Identidade visual do launcher (v2.1.0)
 
 A tela inicial funciona como uma central de jogos com cards individuais, status contextual da ISO e ação principal para jogar ou importar arquivos. O launcher permanece nativo e leve, sem Compose ou bibliotecas visuais adicionais; o menu durante a partida também foi compactado para acesso rápido a controles e HUD.
 
@@ -58,11 +58,11 @@ A tela inicial funciona como uma central de jogos com cards individuais, status 
 
 O aplicativo possui um verificador de atualizações em **Extras**. Ele consulta a última release publicada; builds de teste do GitHub Actions são artefatos temporários e não aparecem como versões publicadas no atualizador.
 
-Consulte também a página de [Releases](https://github.com/flavinxs0/gow-psp-recomp-android/releases).
+Consulte também a página de [Releases](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/releases).
 
 ### Relatar problemas
 
-Abra uma [Issue](https://github.com/flavinxs0/gow-psp-recomp-android/issues) com o modelo do aparelho, versão do Android, versão do app, jogo selecionado e passos para reproduzir o problema. Envie apenas logs técnicos. **Não envie ISOs, arquivos do jogo, dumps ou conteúdo protegido por direitos autorais.**
+Abra uma [Issue](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/issues) com o modelo do aparelho, versão do Android, versão do app, jogo selecionado e passos para reproduzir o problema. Envie apenas logs técnicos. **Não envie ISOs, arquivos do jogo, dumps ou conteúdo protegido por direitos autorais.**
 
 ---
 
@@ -92,7 +92,7 @@ Abra uma [Issue](https://github.com/flavinxs0/gow-psp-recomp-android/issues) com
 
 ### Installation
 
-1. Open [Releases](https://github.com/flavinxs0/gow-psp-recomp-android/releases).
+1. Open [Releases](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/releases).
 2. Download the Dual APK attached to the desired release.
 3. Install it on Android.
 4. Select a game in the launcher and import your own legally obtained ISO when requested.
@@ -104,13 +104,13 @@ The app keeps each game's files separate using IDs `UCUS98653` and `UCUS98737`. 
 
 The update checker is available under **Extras**. It checks published GitHub releases; temporary Actions artifacts are not published versions and are not offered by the in-app updater.
 
-Report issues at [Issues](https://github.com/flavinxs0/gow-psp-recomp-android/issues). Include device, Android version, app version, selected game, and reproduction steps. Share technical logs only—never game images, dumps, or copyrighted files.
+Report issues at [Issues](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/issues). Include device, Android version, app version, selected game, and reproduction steps. Share technical logs only—never game images, dumps, or copyrighted files.
 
 ---
 
 ## Links
 
-- [Releases / Lançamentos](https://github.com/flavinxs0/gow-psp-recomp-android/releases)
-- [Actions / Compilações automáticas](https://github.com/flavinxs0/gow-psp-recomp-android/actions)
-- [Issues / Problemas e sugestões](https://github.com/flavinxs0/gow-psp-recomp-android/issues)
-- [Código-fonte / Source code](https://github.com/flavinxs0/gow-psp-recomp-android/tree/android)
+- [Releases / Lançamentos](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/releases)
+- [Actions / Compilações automáticas](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/actions)
+- [Issues / Problemas e sugestões](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/issues)
+- [Código-fonte / Source code](https://github.com/flavinxs0/God-Of-War-Dual-Edtition/tree/android)

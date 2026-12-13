@@ -1,4 +1,4 @@
-# Android Dual APK — status e processo de release
+# God Of War Dual Edtition — status e processo de release
 
 ## Estado atual
 
@@ -14,7 +14,7 @@ A integração Dual está funcional no dispositivo testado. Isso não equivale a
 
 ## Workflow oficial de build
 
-O workflow principal é [Build Android — Dual God of War PSP](../.github/workflows/android-dual-game.yml).
+O workflow principal é [Build Android — God Of War Dual Edtition](../.github/workflows/android-dual-game.yml).
 
 Ele:
 1. Obtém as imagens de disco configuradas nos secrets privados `GOW_DISC_URL` e `GOW_GOS_DISC_URL`.
@@ -50,7 +50,7 @@ Mudanças normais no launcher/runtime devem priorizar o workflow Dual. Os workfl
 
 ## Nome recomendado do APK
 
-`GodOfWar-PSP-Recomp-Dual.apk`
+`God Of War Dual Edtition.apk`
 
 ## Observação sobre o atualizador
 

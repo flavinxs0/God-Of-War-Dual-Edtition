@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 PACKAGE = "org.gow.shell"
+APP_NAME = "God Of War Dual Edtition"
 USB_ATTACH = "android.hardware.usb.action.USB_DEVICE_ATTACHED"
 
 
@@ -161,12 +162,12 @@ def main() -> int:
         shutil.copy2(source_dir / name, java_dir / name)
 
     generated_activity.set(ANDROID + "name", "GameActivity")
-    generated_activity.set(ANDROID + "label", "God of War PSP Recomp")
+    generated_activity.set(ANDROID + "label", APP_NAME)
     generated_activity.set(ANDROID + "icon", "@mipmap/ic_launcher")  # gow_icon_v1
     generated_activity.set(ANDROID + "exported", "true" if has_usb_attach else "false")
     # Do not overwrite launchMode/configChanges/other SDL-generated attributes.
 
-    app.set(ANDROID + "label", "God of War PSP Recomp")
+    app.set(ANDROID + "label", APP_NAME)
     app.set(ANDROID + "icon", "@mipmap/ic_launcher")  # gow_icon_v1
 
     if launcher is None:
@@ -177,7 +178,7 @@ def main() -> int:
         if is_launcher_filter(intent):
             launcher.remove(intent)
     launcher.set(ANDROID + "name", "LauncherActivity")
-    launcher.set(ANDROID + "label", "God of War PSP Recomp")
+    launcher.set(ANDROID + "label", APP_NAME)
     launcher.set(ANDROID + "icon", "@mipmap/ic_launcher")  # gow_icon_v1
     launcher.set(ANDROID + "exported", "true")
     launcher.set(ANDROID + "configChanges", "orientation|screenSize|keyboardHidden")
@@ -194,6 +195,10 @@ def main() -> int:
         dst = res / ("mipmap-" + dens)
         dst.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(icon_src / ("ic_launcher-" + dens + ".png"), dst / "ic_launcher.png")
+    drawable = res / "drawable-nodpi"
+    drawable.mkdir(parents=True, exist_ok=True)
+    for name in ("gow_background_coo.jpg", "gow_background_gos.jpg"):
+        shutil.copyfile(icon_src.parent / "assets" / name, drawable / name)
     xx = res / "mipmap-xxxhdpi"
     shutil.copyfile(icon_src / "ic_launcher_foreground.png", xx / "ic_launcher_foreground.png")
     shutil.copyfile(icon_src / "ic_launcher_background.png", xx / "ic_launcher_background.png")
