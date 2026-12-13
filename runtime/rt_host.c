@@ -188,6 +188,7 @@ static uint32_t script_buttons(uint64_t frame, uint64_t now_us, int *lx, int *ly
  * closed when the run stops or crashes (rt_host_record_close). */
 static FILE *g_rec;
 static uint64_t g_rec_frame, g_rec_us, g_rec_last_frame, g_read_frame = UINT64_MAX, g_rec_entries;
+int rt_host_skip_next_draw;
 static int g_turbo_active;
 static double g_turbo_restore_hz;
 static float g_turbo_restore_fps;
@@ -375,7 +376,7 @@ JNIEXPORT void JNICALL Java_org_gow_shell_GameActivity_nativeSetGraphics(JNIEnv 
     if (aspect >= 1.0 && aspect <= 4.0) rt_gpu_opt.aspect = (float)aspect;
 }
 #endif
-static uint64_t g_skips_made, g_skipped_us;  /* virtual-time skips at a high frame rate (rt_host_idle) */
+static uint64_t g_skips_made, g_skipped_us;  /* virtual-time recovery skips (rt_host_idle) */
 static uint64_t g_skips_capped;              /* skips shortened (or left out) to keep the sound whole */
 static int g_anchored;
 /* PSP buttons the game must not see until they are released: the press that skipped a movie or
@@ -683,7 +684,7 @@ void rt_host_shutdown(void) {
     rt_host_record_close();
     rt_gpu_shutdown();
     if (g_skips_made)
-        printf("[host] %llu virtual-time skips (the window fell behind at %.0f Hz): %.1f ms in all; %llu shortened to keep the sound whole\n",
+        printf("[host] %llu virtual-time recovery skips (window fell behind at %.0f Hz): %.1f ms in all; %llu shortened to keep the sound whole\n",
                (unsigned long long)g_skips_made, rt_display_hz(), g_skipped_us / 1000.0, (unsigned long long)g_skips_capped);
     if (!g_win) return;
     for (int i = 0; i < 8; i++) if (g_pads[i]) SDL_CloseGamepad(g_pads[i]);
@@ -787,15 +788,17 @@ int rt_host_idle(uint64_t now_virt, uint64_t next_virt) {
             pump();
             ahead = (int64_t)(g_wall0 + (next_virt - g_virt0)) - (int64_t)now_us();
         }
-    } else if (rt_display_hz() > 61 && next_virt > now_virt && -ahead >= SKIP_MIN_US && -ahead <= SKIP_MAX_US) {
-        /* never skip past the sound a channel still has queued: its next block would start late and
-         * leave a dropout (heard as choppy sound over the music); what can't be skipped now is
-         * skipped later or, past SKIP_MAX_US, dropped */
+    } else if (rt_display_hz() >= 59.0 && next_virt > now_virt && -ahead >= SKIP_MIN_US && -ahead <= SKIP_MAX_US) {
+        /* Keep the emulation clock at real time even when a gameplay frame is expensive. The
+         * old >61 Hz gate made the whole game run in slow motion at the normal 59.94 Hz setting.
+         * Never skip past audio that is already queued: its next block would start late and leave
+         * a dropout. The next frame's raster work is skipped separately; its logic and audio still run. */
         uint64_t want = (uint64_t)-ahead, budget = rt_audio_skip_budget_us(next_virt);  /* the skip comes on top of next_virt */
         uint64_t sk = want < budget ? want : budget;
         if (sk < want) g_skips_capped++;
         if (sk >= SKIP_MIN_US) {
             k_idle_skip = sk;
+            rt_host_skip_next_draw = 1;
             rec_skip(now_virt, next_virt, k_idle_skip);
             g_skips_made++;
             g_skipped_us += k_idle_skip;

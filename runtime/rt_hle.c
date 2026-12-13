@@ -122,7 +122,8 @@ static void hle_DisplaySetFrameBuf(RtCtx *c) {
     g_fb_addr = A0; g_fb_width = A1; g_fb_format = A2;
     if (g_frames == 1 || g_frames % 600 == 0)
         rt_log("[display] frame %llu: framebuffer %08X width %u format %u\n", (unsigned long long)g_frames, A0, A1, A2);
-    rt_ge_skip_draw = g_frames + 1 < rt_fast_forward;  /* the next frame's drawing */
+    rt_ge_skip_draw = g_frames + 1 < rt_fast_forward || rt_host_skip_next_draw;  /* the next frame's drawing */
+    rt_host_skip_next_draw = 0;
     if (rt_fast_forward && g_frames + 1 == rt_fast_forward) rt_log("[display] fast-forward over: drawing from frame %u\n", rt_fast_forward);
     rt_frames_present(g_frames, k_now, A0, A1, A2);
     int closed = rt_host_present(g_frames, A0, A1, A2);

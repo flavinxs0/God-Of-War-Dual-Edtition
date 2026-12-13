@@ -31,6 +31,8 @@ int rt_host_present(uint64_t frame, uint32_t addr, uint32_t stride, uint32_t for
 /* The scheduler is about to move virtual time from now_us to next_us (every thread waits).
  * In real-time mode this sleeps until the wall clock catches up. Returns nonzero to stop. */
 int rt_host_idle(uint64_t now_us, uint64_t next_us);
+/* Set by the real-time host when rendering is behind; consumed by the next display frame. */
+extern int rt_host_skip_next_draw;
 /* Controller state at displayed frame `frame` / virtual time now_us: buttons, analog stick (128 = centre). */
 uint32_t rt_host_buttons(uint64_t frame, uint64_t now_us, uint8_t *lx, uint8_t *ly);
 /* Ends an input recording (also at exit and on a crash); safe to call more than once. */
