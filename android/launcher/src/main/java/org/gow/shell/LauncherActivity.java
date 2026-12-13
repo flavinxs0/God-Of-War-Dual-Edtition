@@ -932,7 +932,7 @@ public final class LauncherActivity extends Activity {
         String selected = prefs().getString("selected_game", "coo");
         LinearLayout left = column();
         left.setPadding(0, dp(4), 0, 0);
-        left.addView(sectionLabel("NATIVE RECOMP", "Sua biblioteca", "Escolha um jogo e entre direto na ação."), withBottom(dp(16)));
+        left.addView(sectionLabel("NATIVE PORT By: _flavinxs0", "Sua biblioteca", "Escolha um jogo e entre direto na ação."), withBottom(dp(16)));
         left.addView(gameCard("coo", "coo".equals(selected)), withBottom(dp(8)));
         left.addView(gameCard("gos", "gos".equals(selected)), withBottom(dp(16)));
 

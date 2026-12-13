@@ -68,8 +68,13 @@ static void wav_header(FILE *f, uint32_t frames) {
 
 #ifdef GOW_HAVE_SDL
 #include <SDL3/SDL.h>
+#if defined(__ANDROID__) || defined(GOW_ANDROID)
+#define TARGET_FRAMES 4410u        /* 100 ms on Android: cushion short GPU/CPU hitches */
+#define LOW_FRAMES 882u            /* below 20 ms the device is about to run dry: refill */
+#else
 #define TARGET_FRAMES 2205u        /* 50 ms of device queue */
 #define LOW_FRAMES 441u            /* below 10 ms the device is about to run dry: refill */
+#endif
 static SDL_AudioStream *g_stream;
 static double g_level = TARGET_FRAMES, g_ratio = 1.0;
 static uint64_t g_ratio_t, g_underruns;
