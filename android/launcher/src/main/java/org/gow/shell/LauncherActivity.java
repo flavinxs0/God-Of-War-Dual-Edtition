@@ -82,7 +82,7 @@ public final class LauncherActivity extends Activity {
     private static final int REQUEST_WRITE_LOG = 403;
     private static final String VERSION = "v2.0.1";
     private static final String REPO_URL = "https://github.com/flavinxs0/God-Of-War-Dual-Edtition";
-    private static final String[] MODES = { "16:9", "4:3", "WIDESCREEN" };
+    private static final String[] MODES = { "16:9", "4:3", "STRETCH" };
 
     private interface Pick { void on(int index); }
     private interface Flip { void on(boolean checked); }
@@ -112,9 +112,9 @@ public final class LauncherActivity extends Activity {
             pad = dp(20);
             installBundledImages();
             String savedScreenMode = prefs().getString("screen_mode", "16:9");
-            if ("FULLSCREEN".equals(savedScreenMode)) {
-                // Migrate the old stretched mode to aspect-correct widescreen.
-                prefs().edit().putString("screen_mode", "WIDESCREEN").apply();
+            if ("FULLSCREEN".equals(savedScreenMode) || "WIDESCREEN".equals(savedScreenMode)) {
+                // Migrate names used by older launcher builds to the explicit fill-screen mode.
+                prefs().edit().putString("screen_mode", "STRETCH").apply();
                 writeArgs();
             } else if (readArgTokens().contains("--stretch")) {
                 // Remove the legacy stretch flag from previously saved args.txt files.
@@ -353,7 +353,7 @@ public final class LauncherActivity extends Activity {
             case "Launcher oficial · ": return "Official launcher · ";
             case "By: flavinxs0": return "By: flavinxs0";
             case "Cada opção vira um argumento do runtime. Escalas altas podem pesar na GPU.": return "Each option becomes a runtime argument. High scales may burden the GPU.";
-            case "16:9 = padrão do PSP · 4:3 = clássico · Widescreen = adapta à tela": return "16:9 = PSP default · 4:3 = classic · Widescreen = adapts to the display";
+            case "16:9 = padrão do PSP · 4:3 = clássico · Esticar = preenche a tela": return "16:9 = PSP default · 4:3 = classic · Stretch = fills the screen";
             case "60 FPS é o padrão e não grava --fps.": return "60 FPS is the default and does not write --fps.";
             case "Painel compacto durante o jogo. FPS e tempo de quadro usam medições nativas; RAM mostra a memória PSS do processo Android.": return "Compact in-game panel. FPS and frame time use native measurements; RAM shows Android process PSS memory.";
             case "MAPEAMENTO PERSONALIZADO": return "CUSTOM MAPPING";
@@ -442,7 +442,7 @@ public final class LauncherActivity extends Activity {
             case "A lista completa de componentes está no repositório do projeto.": return "The complete component list is in the project repository.";
 
             case "Escala de resolução": return "Resolution scale";
-            case "Widescreen": return "Widescreen";
+            case "Esticar": return "Stretch";
             case "Limite de FPS": return "FPS limit";
             case "Estilo": return "Style";
             case "Opacidade": return "Opacity";
@@ -1328,7 +1328,7 @@ public final class LauncherActivity extends Activity {
         gVsync = currentVsync();
         gFps = currentFps();
         String mode = p.getString("screen_mode", "16:9");
-        gAspect = "4:3".equals(mode) ? 1 : (("WIDESCREEN".equals(mode) || "FULLSCREEN".equals(mode)) ? 2 : 0);
+        gAspect = "4:3".equals(mode) ? 1 : (("STRETCH".equals(mode) || "WIDESCREEN".equals(mode) || "FULLSCREEN".equals(mode)) ? 2 : 0);
         tRes = false;
         tFxaa = false;
         tVsync = false;
@@ -1337,7 +1337,7 @@ public final class LauncherActivity extends Activity {
         LinearLayout left = column();
         left.addView(tv("Cada op\u00e7\u00e3o vira um argumento do runtime. Escalas altas podem pesar na GPU.",
                 13, MUTED, false), withBottom(dp(10)));
-        left.addView(tv("16:9 = padr\u00e3o do PSP \u00b7 4:3 = cl\u00e1ssico \u00b7 Widescreen = adapta à tela",
+        left.addView(tv("16:9 = padr\u00e3o do PSP \u00b7 4:3 = cl\u00e1ssico \u00b7 Esticar = preenche a tela",
                 12, MUTED, false), withBottom(dp(10)));
         left.addView(tv("60 FPS \u00e9 o padr\u00e3o e n\u00e3o grava --fps.", 12, MUTED, false),
                 withBottom(dp(18)));
@@ -1353,7 +1353,7 @@ public final class LauncherActivity extends Activity {
         right.addView(row("Escala de resolu\u00e7\u00e3o", "--res-scale",
                 seg(new String[] { "1x", "2x", "3x" }, gRes - 1, i -> { gRes = i + 1; tRes = true; }), false));
         right.addView(row("Propor\u00e7\u00e3o de tela", "--aspect",
-                seg(new String[] { "16:9", "4:3", localized("Widescreen") }, gAspect, i -> gAspect = i), false));
+                seg(new String[] { "16:9", "4:3", localized("Esticar") }, gAspect, i -> gAspect = i), false));
         right.addView(row("FXAA", "--fxaa",
                 toggle(gFxaa, on -> { gFxaa = on; tFxaa = true; }), false));
         right.addView(row("VSync", "--vsync",
@@ -2255,13 +2255,8 @@ public final class LauncherActivity extends Activity {
         if ("4:3".equals(mode)) {
             out.add("--aspect");
             out.add("4:3");
-        } else if ("WIDESCREEN".equals(mode) || "FULLSCREEN".equals(mode)) {
-            // The renderer already computes a letterbox-free viewport from the
-            // physical display ratio. Do not add the old --stretch flag: it
-            // expands the post-pass independently and makes 2D game menus and
-            // cutscene subtitles look wider than the 3D scene on tall phones.
-            out.add("--aspect");
-            out.add(screenRatio());
+        } else if ("STRETCH".equals(mode) || "WIDESCREEN".equals(mode) || "FULLSCREEN".equals(mode)) {
+            out.add("--stretch");
         }
         return join(out);
     }
@@ -2283,7 +2278,7 @@ public final class LauncherActivity extends Activity {
     private void saveArgsRaw(String text) {
         List<String> tokens = tokenize(text);
         String aspect = tokenValue(tokens, "--aspect");
-        String mode = aspect == null ? "16:9" : ("4:3".equals(aspect) ? "4:3" : "WIDESCREEN");
+        String mode = tokens.contains("--stretch") ? "STRETCH" : (aspect == null ? "16:9" : ("4:3".equals(aspect) ? "4:3" : "STRETCH"));
         prefs().edit().remove("res_scale").remove("fxaa").remove("fps_limit").remove("vsync")
                 .putString("screen_mode", mode).apply();
         writeLine(join(tokens));

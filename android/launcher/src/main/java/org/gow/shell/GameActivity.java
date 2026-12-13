@@ -58,7 +58,7 @@ public final class GameActivity extends SDLActivity {
             case "Opções gráficas": return "Graphics options";
             case "As alterações são aplicadas imediatamente durante o jogo.": return "Changes apply immediately during gameplay.";
             case "FXAA (suavização)": return "FXAA (smoothing)";
-            case "Widescreen": return "Widescreen";
+            case "Esticar": return "Stretch";
             case "Editar posição": return "Edit position";
             case "Escolha um estilo e toque em Editar posição para arrastar os botões.": return "Choose a style, then tap Edit position to drag the buttons.";
             case "As opções gráficas são aplicadas ao iniciar o jogo novamente.": return "Graphics options are applied when the game starts again.";
@@ -289,14 +289,14 @@ public final class GameActivity extends SDLActivity {
         sharpBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() { public void onProgressChanged(SeekBar b, int p, boolean u) { sharpLabel.setText("Nitidez: " + p + "%"); applyLiveGraphics(fpsBar.getProgress() + 30, fxaa.isChecked(), p / 100.0, selectedAspect[0]); } public void onStartTrackingTouch(SeekBar b) { } public void onStopTrackingTouch(SeekBar b) { } });
         box.addView(fpsLabel); box.addView(fpsBar); box.addView(fxaa); box.addView(sharpLabel); box.addView(sharpBar);
         TextView aspectLabel = settingLabel(localized("Proporção: ao vivo")); box.addView(aspectLabel); LinearLayout aspectRow = new LinearLayout(this); aspectRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] aspects = { "16:9", "4:3", localized("Widescreen") };
+        String[] aspects = { "16:9", "4:3", localized("Esticar") };
         for (int i = 0; i < aspects.length; i++) { final int which = i; Button b = smallChoice(aspects[i]); b.setOnClickListener(v -> { selectedAspect[0] = which == 0 ? 16.0 / 9.0 : which == 1 ? 4.0 / 3.0 : deviceAspect(); applyLiveGraphics(fpsBar.getProgress() + 30, fxaa.isChecked(), sharpBar.getProgress() / 100.0, selectedAspect[0]); aspectLabel.setText("Proporção: " + aspects[which]); }); aspectRow.addView(b, new LinearLayout.LayoutParams(0, dp(46), 1)); }
         box.addView(aspectRow); fxaa.setOnCheckedChangeListener((button, checked) -> applyLiveGraphics(fpsBar.getProgress() + 30, checked, sharpBar.getProgress() / 100.0, selectedAspect[0]));
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setTitle(localized("Opções gráficas")).setView(box).setPositiveButton(localized("Fechar"), null).create(); dialog.show(); styleGameDialog(dialog);
     }
 
     private TextView settingLabel(String text) { TextView v = new TextView(this); v.setText(text); v.setTextColor(Color.WHITE); v.setTextSize(15); v.setPadding(0, dp(8), 0, 0); return v; }
-    private double aspectFromPrefs() { String m = prefs.getString("screen_mode", "16:9"); return "4:3".equals(m) ? 4.0 / 3.0 : "WIDESCREEN".equals(m) ? deviceAspect() : 16.0 / 9.0; }
+    private double aspectFromPrefs() { String m = prefs.getString("screen_mode", "16:9"); return "4:3".equals(m) ? 4.0 / 3.0 : ("STRETCH".equals(m) || "WIDESCREEN".equals(m) || "FULLSCREEN".equals(m)) ? deviceAspect() : 16.0 / 9.0; }
     private double deviceAspect() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); double w = Math.max(m.widthPixels, m.heightPixels), h = Math.min(m.widthPixels, m.heightPixels); return h > 0 ? w / h : 16.0 / 9.0; }
     private void applyLiveGraphics(int fps, boolean fxaa, double sharpen, double aspect) { prefs.edit().putInt("fps_limit", fps).putBoolean("fxaa", fxaa).apply(); nativeSetGraphics(fps, fxaa, sharpen, aspect); }
     private Button smallChoice(String text) { Button b = new Button(this); b.setText(text); b.setTextColor(Color.WHITE); b.setTextSize(12); b.setAllCaps(false); b.setBackground(drawerBackground()); return b; }
