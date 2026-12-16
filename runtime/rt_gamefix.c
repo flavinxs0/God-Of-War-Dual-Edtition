@@ -23,12 +23,24 @@
 #define CO_VBLANK_WAIT 0x08B05BE4u
 #define GOS_VBLANK_WAIT 0x08BF719Cu
 
+static void gow_60fps_patch_return(RtCtx *c) {
+    /* The original code cave ends with lw ra, 0x10(sp); jr ra; addiu sp, sp, 0x20. */
+    uint32_t sp = c->r[29];
+    c->r[31] = rt_r32(sp + 0x10u);
+    c->r[29] = sp + 0x20u;
+}
+
 void rt_co_60fps_vblank(RtCtx *c) {
+    /* The patched instruction's delay slot is 'li a0, 0', selecting one vblank. */
+    c->r[4] = 0;
     rt_call(c, CO_VBLANK_WAIT);
+    gow_60fps_patch_return(c);
 }
 
 void rt_gos_60fps_vblank(RtCtx *c) {
+    c->r[4] = 0;
     rt_call(c, GOS_VBLANK_WAIT);
+    gow_60fps_patch_return(c);
 }
 
 #define GOS_CURRENT_CTL 0x08C14EE0u
