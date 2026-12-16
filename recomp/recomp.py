@@ -227,6 +227,11 @@ def main() -> int:
     game_id = Path(args.elf).name.split("_")[0]
     rt_cfg = json.loads((Path(__file__).parent / "runtime_funcs.json").read_text(encoding="utf-8"))
     runtime_funcs = {int(a, 16): call for a, call in rt_cfg.get(game_id, {}).items()}
+    prog.patches = {int(a, 16): call for a, call in rt_cfg.get("_patches", {}).get(game_id, {}).items()}
+    all_addrs = {pc for f in funcs.values() for pc in f.addrs}
+    for a in prog.patches:
+        if a not in all_addrs:
+            print(f"{game_id}: game patch address 0x{a:08X} is not in the decoded instruction set")
     for a in runtime_funcs:
         if a not in generated:
             print(f"{game_id}: runtime function 0x{a:08X} is not a generated function")

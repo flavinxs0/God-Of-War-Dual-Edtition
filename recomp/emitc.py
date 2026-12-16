@@ -177,12 +177,13 @@ class Program:
     """What the emitter needs to know about the whole module."""
 
     def __init__(self, read_u32, functions: dict[int, FuncInfo], jumptables: dict[int, list[int]],
-                 stubs: dict[int, tuple[int, str, str]], generated: set[int]):
+                 stubs: dict[int, tuple[int, str, str]], generated: set[int], patches: dict[int, str] | None = None):
         self.read_u32 = read_u32
         self.functions = functions
         self.jumptables = jumptables
         self.stubs = stubs          # stub addr -> (nid, library, name)
         self.generated = generated  # entries emitted as C in this build
+        self.patches = patches or {}  # instruction address -> native replacement call
 
     def call(self, target: int) -> str:
         if target in self.stubs or target in self.generated:
@@ -225,6 +226,12 @@ def emit_function(fn: FuncInfo, prog: Program) -> str:
             out.append("  " + fallthrough(expected, inset, labels, prog))
         if pc in labels:
             out.append(f"L_{pc:08X}:;")
+        if pc in prog.patches:
+            out.append(f"  /* native game patch at 0x{pc:08X} */")
+            out.append(f"  {prog.patches[pc]};")
+            out.append("  return;")
+            expected = pc + 4
+            continue
         i = dec[pc]
         if not i.has_delay_slot:
             stmt = simple(i)

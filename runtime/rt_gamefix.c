@@ -16,6 +16,21 @@
 
 #include "rt_kernel.h"
 
+/* The public 60 FPS Fixed cheats replace the game's two-vblank limiter with a
+ * one-vblank call.  In the static recompilation the PSP code cave is not
+ * executable guest memory, so the equivalent is a small native replacement
+ * for the limiter function. */
+#define CO_VBLANK_WAIT 0x08B05BE4u
+#define GOS_VBLANK_WAIT 0x08BF719Cu
+
+void rt_co_60fps_vblank(RtCtx *c) {
+    rt_call(c, CO_VBLANK_WAIT);
+}
+
+void rt_gos_60fps_vblank(RtCtx *c) {
+    rt_call(c, GOS_VBLANK_WAIT);
+}
+
 #define GOS_CURRENT_CTL 0x08C14EE0u
 #define GOS_ADVANCE_RA  0x08A65950u
 #define SLOW_SLOTS 1024

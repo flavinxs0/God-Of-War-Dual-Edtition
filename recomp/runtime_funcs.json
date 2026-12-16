@@ -6,5 +6,13 @@
   "UCUS98737": {
     "0x08A65854": "rt_gos_advance_controller(c)",
     "0x08AD775C": "rt_co_switch(c, 0x08C15D88u, 0x08C15D90u)"
+  },
+  "_patches": {
+    "UCUS98653": {
+      "0x0881A388": "rt_co_60fps_vblank(c)"
+    },
+    "UCUS98737": {
+      "0x0881B10C": "rt_gos_60fps_vblank(c)"
+    }
   }
 }

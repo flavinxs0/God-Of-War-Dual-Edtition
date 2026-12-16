@@ -128,6 +128,9 @@ void rt_co_switch(RtCtx *c, uint32_t swap_slot, uint32_t cur_slot);
 void rt_co_report(void);
 /* Ghost of Sparta: animation controllers slower than 0.5 ms per frame (rt_gamefix.c). */
 void rt_gos_advance_controller(RtCtx *c);
+/* God of War PSP 60 FPS Fixed patch: the original limiter waits twice; the patch waits once. */
+void rt_co_60fps_vblank(RtCtx *c);
+void rt_gos_60fps_vblank(RtCtx *c);
 void rt_bad_jump(RtCtx *c, uint32_t pc, uint32_t target);
 void rt_trap(RtCtx *c, uint32_t pc, uint32_t word, const char *what);
 void rt_hle(RtCtx *c, uint32_t nid, const char *lib, const char *name);
