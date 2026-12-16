@@ -16,6 +16,15 @@ void (*rt_abort_hook)(int kind, uint32_t addr, uint32_t extra, const char *what)
 RtAbort rt_last_abort;
 uint64_t rt_call_count;
 
+/* The recompiled game crosses this dispatcher millions of times per session.  Most calls
+ * repeatedly target a small set of functions, while the old path performed a binary search
+ * through the complete function table for every call.  A direct-mapped cache keeps the common
+ * case to two loads and one compare; misses still use the exact original binary-search path. */
+#define RT_LOOKUP_CACHE_BITS 10
+#define RT_LOOKUP_CACHE_SIZE (1u << RT_LOOKUP_CACHE_BITS)
+static uint32_t g_lookup_addr[RT_LOOKUP_CACHE_SIZE];
+static RtFunc g_lookup_fn[RT_LOOKUP_CACHE_SIZE];
+
 void rt_mem_init(void) {
 #ifdef _WIN32
     rt_mem = (uint8_t *)VirtualAlloc(NULL, RT_ARENA_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
@@ -65,12 +74,18 @@ void rt_abort(int kind, uint32_t addr, uint32_t extra, const char *what) {
 }
 
 RtFunc rt_lookup(uint32_t addr) {
-    size_t lo = 0, hi = rt_funcs_count;
     addr &= RT_ADDR_MASK;
+    size_t slot = (addr >> 2) & (RT_LOOKUP_CACHE_SIZE - 1u);
+    if (g_lookup_addr[slot] == addr && g_lookup_fn[slot]) return g_lookup_fn[slot];
+    size_t lo = 0, hi = rt_funcs_count;
     while (lo < hi) {
         size_t mid = (lo + hi) / 2;
         uint32_t a = rt_funcs[mid].addr & RT_ADDR_MASK;
-        if (a == addr) return rt_funcs[mid].fn;
+        if (a == addr) {
+            g_lookup_addr[slot] = addr;
+            g_lookup_fn[slot] = rt_funcs[mid].fn;
+            return rt_funcs[mid].fn;
+        }
         if (a < addr) lo = mid + 1; else hi = mid;
     }
     return NULL;
