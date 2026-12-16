@@ -39,6 +39,7 @@
 #define DISP_H 272
 
 static HostOptions g_o;
+int rt_host_frame_skip_enabled = 1;
 
 /* --- scripted input --------------------------------------------------------------- */
 /* by displayed frame, or by virtual time ("t" prefix: seconds) when no frames are shown, e.g.
@@ -189,30 +190,6 @@ static uint32_t script_buttons(uint64_t frame, uint64_t now_us, int *lx, int *ly
 static FILE *g_rec;
 static uint64_t g_rec_frame, g_rec_us, g_rec_last_frame, g_read_frame = UINT64_MAX, g_rec_entries;
 int rt_host_skip_next_draw;
-static int g_turbo_active;
-static double g_turbo_restore_hz;
-static float g_turbo_restore_fps;
-
-/* PPSSPP-like hold turbo: R2 remains a normal PSP R trigger, while the host
- * temporarily advances the display clock at 120 Hz. Movie mode in rt_hle.c
- * still overrides this clock to the PSP's fixed 59.94 Hz cadence. */
-static void update_turbo(uint32_t buttons) {
-    int active = (buttons & PSP_RTRIGGER) != 0;
-    if (active == g_turbo_active) return;
-    if (active) {
-        g_turbo_restore_hz = rt_display_hz();
-        g_turbo_restore_fps = rt_gpu_opt.fps;
-        g_turbo_active = 1;
-        rt_gpu_opt.fps = 120.0f;
-        rt_display_set_hz(120.0);
-        rt_log("[host] R2 turbo enabled (120 Hz virtual pacing)\n");
-    } else {
-        g_turbo_active = 0;
-        rt_gpu_opt.fps = g_turbo_restore_fps;
-        rt_display_set_hz(g_turbo_restore_hz > 0.0 ? g_turbo_restore_hz : 59.94);
-        rt_log("[host] R2 turbo disabled (%.2f Hz virtual pacing)\n", rt_display_hz());
-    }
-}
 static int g_rec_aligned = 1, g_rec_lx = 128, g_rec_ly = 128;
 static uint32_t g_rec_b;
 
@@ -283,6 +260,7 @@ int rt_host_wants_idle(void) { return g_nskips > 0; }
 
 /* headless replay: the virtual-time skips the window made, at the same points */
 static void replay_skips(uint64_t now, uint64_t next) {
+    if (!rt_host_frame_skip_enabled) return;
     while (g_skip_at < g_nskips && g_skips[g_skip_at].now < now) g_skip_at++;
     if (g_skip_at < g_nskips && g_skips[g_skip_at].now == now && g_skips[g_skip_at].next == next) k_idle_skip = g_skips[g_skip_at++].us;
 }
@@ -314,7 +292,6 @@ uint32_t rt_host_buttons(uint64_t frame, uint64_t now_us, uint8_t *lx, uint8_t *
     /* Upstream input helpers (currently Auto QTE) must modify the final sampled
      * pad state, including Android touch controls, before recording/returning it. */
     rt_debug_pad(frame, &b, &ax, &ay);
-    update_turbo(b);
     rec_read(frame, now_us, first_in_frame, b, ax, ay);
     *lx = (uint8_t)ax;
     *ly = (uint8_t)ay;
@@ -788,7 +765,7 @@ int rt_host_idle(uint64_t now_virt, uint64_t next_virt) {
             pump();
             ahead = (int64_t)(g_wall0 + (next_virt - g_virt0)) - (int64_t)now_us();
         }
-    } else if (rt_display_hz() >= 59.0 && next_virt > now_virt && -ahead >= SKIP_MIN_US && -ahead <= SKIP_MAX_US) {
+    } else if (rt_host_frame_skip_enabled && rt_display_hz() >= 59.0 && next_virt > now_virt && -ahead >= SKIP_MIN_US && -ahead <= SKIP_MAX_US) {
         /* Keep the emulation clock at real time even when a gameplay frame is expensive. The
          * old >61 Hz gate made the whole game run in slow motion at the normal 59.94 Hz setting.
          * Never skip past audio that is already queued: its next block would start late and leave

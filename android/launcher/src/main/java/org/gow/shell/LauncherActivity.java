@@ -96,12 +96,14 @@ public final class LauncherActivity extends Activity {
     private int gRes;
     private int gAspect;
     private int gFps;
+    private boolean gFrameSkip;
     private boolean gFxaa;
     private boolean gVsync;
     private boolean tVsync;
     private boolean tRes;
     private boolean tFxaa;
     private boolean tFps;
+    private boolean tFrameSkip;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -444,6 +446,7 @@ public final class LauncherActivity extends Activity {
             case "Escala de resolução": return "Resolution scale";
             case "Esticar": return "Stretch";
             case "Limite de FPS": return "FPS limit";
+            case "Pular Quadros": return "Frame skipping";
             case "Estilo": return "Style";
             case "Opacidade": return "Opacity";
             case "Salvo. Vale ao tocar em JOGAR.\nargs.txt: ": return "Saved. Takes effect when you tap PLAY.\nargs.txt: ";
@@ -1327,12 +1330,14 @@ public final class LauncherActivity extends Activity {
         gFxaa = currentFxaa();
         gVsync = currentVsync();
         gFps = currentFps();
+        gFrameSkip = currentFrameSkip();
         String mode = p.getString("screen_mode", "16:9");
         gAspect = "4:3".equals(mode) ? 1 : (("STRETCH".equals(mode) || "WIDESCREEN".equals(mode) || "FULLSCREEN".equals(mode)) ? 2 : 0);
         tRes = false;
         tFxaa = false;
         tVsync = false;
         tFps = false;
+        tFrameSkip = false;
 
         LinearLayout left = column();
         left.addView(tv("Cada op\u00e7\u00e3o vira um argumento do runtime. Escalas altas podem pesar na GPU.",
@@ -1363,6 +1368,8 @@ public final class LauncherActivity extends Activity {
                     gFps = i == 0 ? 30 : (i == 1 ? 45 : 60);
                     tFps = true;
                 }), false));
+        right.addView(row(localized("Pular Quadros"), "--frame-skip",
+                toggle(gFrameSkip, on -> { gFrameSkip = on; tFrameSkip = true; }), false));
         showScreen("graphics", "Gr\u00e1ficos", left, right);
     }
 
@@ -1380,16 +1387,16 @@ public final class LauncherActivity extends Activity {
     private void applyGraphicsPreset(int preset) {
         SharedPreferences.Editor e = prefs().edit();
         if (preset == 0) {
-            e.putInt("res_scale", 1).putBoolean("fxaa", false).putBoolean("vsync", false).putInt("fps_limit", 60);
+            e.putInt("res_scale", 1).putBoolean("fxaa", false).putBoolean("vsync", false).putInt("fps_limit", 60).putBoolean("frame_skip_enabled", true);
         } else if (preset == 2) {
-            e.putInt("res_scale", 3).putBoolean("fxaa", true).putBoolean("vsync", true).putInt("fps_limit", 60);
+            e.putInt("res_scale", 3).putBoolean("fxaa", true).putBoolean("vsync", true).putInt("fps_limit", 60).putBoolean("frame_skip_enabled", true);
         } else {
-            e.putInt("res_scale", 2).putBoolean("fxaa", true).putBoolean("vsync", false).putInt("fps_limit", 60);
+            e.putInt("res_scale", 2).putBoolean("fxaa", true).putBoolean("vsync", false).putInt("fps_limit", 60).putBoolean("frame_skip_enabled", true);
         }
         e.putString("graphics_preset", preset == 0 ? "performance" : (preset == 2 ? "quality" : "balanced"));
         e.apply();
-        gRes = currentRes(); gFxaa = currentFxaa(); gVsync = currentVsync(); gFps = currentFps();
-        tRes = tFxaa = tVsync = tFps = true;
+        gRes = currentRes(); gFxaa = currentFxaa(); gVsync = currentVsync(); gFps = currentFps(); gFrameSkip = currentFrameSkip();
+        tRes = tFxaa = tVsync = tFps = tFrameSkip = true;
         writeArgs();
         toast(localized("Preset gráfico aplicado."));
         showGraphics();
@@ -1402,6 +1409,7 @@ public final class LauncherActivity extends Activity {
         if (tFxaa) e.putBoolean("fxaa", gFxaa);
         if (tVsync) e.putBoolean("vsync", gVsync);
         if (tFps) e.putInt("fps_limit", gFps);
+        if (tFrameSkip) e.putBoolean("frame_skip_enabled", gFrameSkip);
         e.apply();
         writeArgs();
         String line = readArgsLine();
@@ -2198,6 +2206,12 @@ public final class LauncherActivity extends Activity {
         return parseInt(tokenValue(readArgTokens(), "--fps"), 60);
     }
 
+    private boolean currentFrameSkip() {
+        SharedPreferences p = prefs();
+        if (p.contains("frame_skip_enabled")) return p.getBoolean("frame_skip_enabled", true);
+        return !readArgTokens().contains("--no-frame-skip");
+    }
+
     /** Proporção real da tela na horizontal, reduzida (ex.: 2400x1080 -> 20:9). */
     @SuppressWarnings("deprecation")
     private String screenRatio() {
@@ -2212,7 +2226,7 @@ public final class LauncherActivity extends Activity {
     }
 
     /** Remove as opções de proporção gerenciadas; os demais argumentos só quando pedido. */
-    private List<String> filterTokens(List<String> tokens, boolean res, boolean fxaa, boolean fps, boolean vsync) {
+    private List<String> filterTokens(List<String> tokens, boolean res, boolean fxaa, boolean fps, boolean vsync, boolean frameSkip) {
         List<String> out = new ArrayList<>();
         for (int i = 0; i < tokens.size(); i++) {
             String t = tokens.get(i);
@@ -2222,6 +2236,7 @@ public final class LauncherActivity extends Activity {
             if (fps && t.equals("--fps")) { i++; continue; }
             if (fxaa && t.equals("--fxaa")) continue;
             if (vsync && t.equals("--vsync")) continue;
+            if (frameSkip && (t.equals("--frame-skip") || t.equals("--no-frame-skip"))) continue;
             out.add(t);
         }
         return out;
@@ -2238,7 +2253,8 @@ public final class LauncherActivity extends Activity {
         boolean fxaa = p.contains("fxaa");
         boolean fps = p.contains("fps_limit");
         boolean vsync = p.contains("vsync");
-        List<String> out = filterTokens(readArgTokens(), res, fxaa, fps, vsync);
+        boolean frameSkip = p.contains("frame_skip_enabled");
+        List<String> out = filterTokens(readArgTokens(), res, fxaa, fps, vsync, frameSkip);
         if (res) {
             out.add("--res-scale");
             out.add(String.valueOf(p.getInt("res_scale", 1)));
@@ -2252,6 +2268,7 @@ public final class LauncherActivity extends Activity {
                 out.add(String.valueOf(limit));
             }
         }
+        if (frameSkip) out.add(p.getBoolean("frame_skip_enabled", true) ? "--frame-skip" : "--no-frame-skip");
         if ("4:3".equals(mode)) {
             out.add("--aspect");
             out.add("4:3");
@@ -2279,14 +2296,18 @@ public final class LauncherActivity extends Activity {
         List<String> tokens = tokenize(text);
         String aspect = tokenValue(tokens, "--aspect");
         String mode = tokens.contains("--stretch") ? "STRETCH" : (aspect == null ? "16:9" : ("4:3".equals(aspect) ? "4:3" : "STRETCH"));
+        boolean hasFrameSkip = tokens.contains("--frame-skip") || tokens.contains("--no-frame-skip");
+        boolean frameSkip = !tokens.contains("--no-frame-skip");
         prefs().edit().remove("res_scale").remove("fxaa").remove("fps_limit").remove("vsync")
-                .putString("screen_mode", mode).apply();
+                .remove("frame_skip_enabled").putString("screen_mode", mode)
+                .apply();
+        if (hasFrameSkip) prefs().edit().putBoolean("frame_skip_enabled", frameSkip).apply();
         writeLine(join(tokens));
     }
 
     private void resetDefaults() {
-        prefs().edit().remove("res_scale").remove("fxaa").remove("fps_limit").remove("vsync")
+        prefs().edit().remove("res_scale").remove("fxaa").remove("fps_limit").remove("vsync").remove("frame_skip_enabled")
                 .remove("performance_hud_enabled").remove("performance_hud_fps").remove("performance_hud_frame_time").remove("performance_hud_ram").remove("performance_hud_style").remove("performance_hud_position").remove("performance_hud_opacity").remove("ctl_screen").remove("ctl_auto").remove("ctl_opacity").remove("ctl_style").remove("ctl_deadzone").remove("ctl_map_cross").remove("ctl_map_circle").remove("ctl_map_square").remove("ctl_map_triangle").putString("screen_mode", "16:9").apply();
-        writeLine(join(filterTokens(readArgTokens(), true, true, true, true)));
+        writeLine(join(filterTokens(readArgTokens(), true, true, true, true, true)));
     }
 }

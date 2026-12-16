@@ -31,6 +31,8 @@ int rt_host_present(uint64_t frame, uint32_t addr, uint32_t stride, uint32_t for
 /* The scheduler is about to move virtual time from now_us to next_us (every thread waits).
  * In real-time mode this sleeps until the wall clock catches up. Returns nonzero to stop. */
 int rt_host_idle(uint64_t now_us, uint64_t next_us);
+/* Adaptive recovery is enabled by default; the launcher can disable it with --no-frame-skip. */
+extern int rt_host_frame_skip_enabled;
 /* Set by the real-time host when rendering is behind; consumed by the next display frame. */
 extern int rt_host_skip_next_draw;
 /* Controller state at displayed frame `frame` / virtual time now_us: buttons, analog stick (128 = centre). */
