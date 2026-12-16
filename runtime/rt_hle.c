@@ -125,9 +125,14 @@ static void hle_DisplaySetFrameBuf(RtCtx *c) {
     rt_ge_skip_draw = g_frames + 1 < rt_fast_forward || rt_host_skip_next_draw;  /* the next frame's drawing */
     rt_host_skip_next_draw = 0;
     if (rt_fast_forward && g_frames + 1 == rt_fast_forward) rt_log("[display] fast-forward over: drawing from frame %u\n", rt_fast_forward);
-    rt_frames_present(g_frames, k_now, A0, A1, A2);
-    int closed = rt_host_present(g_frames, A0, A1, A2);
-    rt_frames_after_present(g_frames, A0, A1, A2);
+    /* A skipped frame has deliberately not rasterized its new PSP framebuffer.  Presenting A0
+     * here would expose a partially cleared/updated buffer and causes the visual corruption seen
+     * on the Mali path.  Keep the new address as the game's current target, but show the last
+     * completed buffer until a frame is actually drawn. */
+    uint32_t present_addr = rt_ge_skip_draw && prev ? prev : A0;
+    rt_frames_present(g_frames, k_now, present_addr, A1, A2);
+    int closed = rt_host_present(g_frames, present_addr, A1, A2);
+    rt_frames_after_present(g_frames, present_addr, A1, A2);
     ge_memory_changed();  /* the CPU may change textures before the next frame */
     if (closed) k_stop(RT_ABORT_HLE, 0, (uint32_t)g_frames, "window closed");
     if (rt_max_frames && g_frames >= rt_max_frames) k_stop(RT_ABORT_BUDGET, 0, (uint32_t)g_frames, "frame limit reached");
